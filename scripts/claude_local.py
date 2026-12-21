@@ -347,8 +347,7 @@ def run(args):
             node = inv.find(ident)
             with Kernel(binary, node) as k:
                 result = measure.exit_probe(k)
-                if result["exit"] != pick["exit"]:
-                    raise Problem("exit changed since measurement; rescan")
+                measure.check_exit(store, ident, pick["exit"], result)
                 geo = measure.plan_geo(
                     k,
                     result,
@@ -405,8 +404,9 @@ def run(args):
                 )
 
             if args.cmd == "apply":
-                if measure.exit_probe(k)["exit"] != profile["exit"]:
-                    raise Problem("exit changed since preview; nothing applied")
+                measure.check_exit(
+                    store, profile["node"], profile["exit"], measure.exit_probe(k)
+                )
                 result = transaction.apply(store, plan, verify)
                 emit(result)
                 return 0 if result["applied"] else 1

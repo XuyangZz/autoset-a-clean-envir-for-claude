@@ -103,7 +103,12 @@ installed Switcher targets. Verify the user's service eligibility separately.
    on exit 3. Report coverage, failures, skipped sources, main and backup IDs,
    evidence strength and shared exits. Never call a partial scan complete.
    If no candidate remains, stop. Do not automatically retry a rate limit.
-4. Run `plan --node ID` for the selected recommendation. Default scope is
+4. When an exit changes during preview or apply, use `rank --fixed` to
+   exclude rotating nodes. Without repeating the full scan, try a fresh
+   `plan --fixed --node ID` for the next eligible candidate. Limit this to
+   three alternatives and stop on rate limiting. Never apply an alternative
+   without showing the new preview and obtaining approval.
+   For the initial recommendation run `plan --node ID` for the selected recommendation. Default scope is
    managed processes only. Use `--locale auto` only if requested. For explicit
    system-wide preferences see [recovery](references/recovery.md). Present the
    previous and proposed settings, missing evidence, impact, rollback and plan

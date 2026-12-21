@@ -188,6 +188,19 @@ def remember(store, profile, observed):
     store.save("history", rows)
 
 
+def check_exit(store, node, expected, observed):
+    """Keep evidence from rejected previews without retaining the raw address."""
+    if observed["exit"] == expected:
+        return
+    remember(store, {"node": node}, observed)
+    plan = store.get("plan") or {}
+    if plan.get("profile", {}).get("node") == node:
+        store.remove("plan")
+    raise Problem(
+        "exit changed since measurement or preview; nothing applied. Run rank --fixed and preview another node"
+    )
+
+
 def summary(rows):
     good = [r for r in rows if r["ok"]]
     if not good:

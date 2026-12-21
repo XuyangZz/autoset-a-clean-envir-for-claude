@@ -161,6 +161,27 @@ class Ranking(Private):
             for i in range(21)
         ]
 
+    def test_rejected_exit_informs_next_recommendation(self):
+        self.store.save("history", self.rows("a"))
+        self.store.save("plan", {"profile": {"node": "a"}})
+        with self.assertRaisesRegex(Problem, "rank --fixed"):
+            measure.check_exit(
+                self.store,
+                "a",
+                "stable",
+                {
+                    "exit": "changed",
+                    "address": "private",
+                    "ms": 42,
+                    "version": 4,
+                    "country": "GB",
+                },
+            )
+        self.assertIsNone(self.store.get("plan"))
+        history = self.store.get("history")
+        self.assertNotIn("private", json.dumps(history))
+        self.assertIsNone(measure.rank(history, ["a"], fixed=True)["primary"])
+
     def test_stable_beats_fast_rotation(self):
         rows = self.rows("steady") + self.rows("fast", True)
         result = measure.rank(rows, ["fast", "steady"])

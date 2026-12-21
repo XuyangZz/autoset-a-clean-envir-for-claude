@@ -18,6 +18,25 @@ offline/read-only work use the existing interpreter with `-B` since uv can
 download missing dependencies. Examples below
 show the arguments to that script. Put global options before the command.
 
+## First run from a repository link
+
+When the user asks you to install this Skill and configure Claude, complete
+the setup in the same conversation. Use your host's Skill installer or the
+[local installation paths](references/cli.md#安装为-skill). Use the repository
+root as the Skill directory. Keep the scripts and references together.
+Check for an existing installation before writing and preserve local edits.
+Verify that the installed script runs with `--help`. Use uv if available,
+or prepare an isolated Python 3.11+ environment with `requirements.txt`.
+If Skill discovery needs a restart, read the installed instructions and
+run the script directly for this session.
+
+For a requested full scan, follow the inventory and measurement steps below
+before configuring the requested client. For Desktop, report the recommendation
+and confirm the live Clash route separately. Use the desktop flow instead of
+applying a CLI profile. Do not hand routine installation or shell commands to
+the user when you can execute them. Explain specific missing permissions or
+prerequisites if blocked.
+
 ## Desktop or CLI
 
 Use [desktop modes and recovery](references/desktop.md) for Claude Switcher,

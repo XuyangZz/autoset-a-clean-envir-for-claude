@@ -6,3 +6,10 @@ __pycache__/
 *-baseline.json
 *-verify.json
 *-provision.json
+
+.venv/
+.ruff_cache/
+.coverage
+*.local.json
+profiles.yaml
+profiles/

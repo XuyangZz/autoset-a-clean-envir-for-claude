@@ -59,7 +59,7 @@ uv run --script scripts/claude_local.py desktop undo-local-time --confirm
 - 桌面模式通过 Verge 正在运行的本机 HTTP 或 mixed 端口，用 HTTPS CONNECT 请求 `claude.ai/cdn-cgi/trace`，必要时使用 `api.anthropic.com` 的同一路径。**预览也会进行这一步**。不读取控制器密钥，不绕过本机端口认证。仅支持可以在 `127.0.0.1` 使用的端口。
 - 兼容接口为 `~/.local/bin/claude-switch.sh` 的三个字面量 `COUNTRY_TARGET`、`TZ_TARGET`、`LOCALE_TARGET` 和 `checkdetail`，以及 bundle ID 为 `local.claude-switcher` 的应用。只使用你信任的安装。目标来自 Switcher 本地配置。首次按出口国家核对，国家一致无法验证城市或时区，请核对预览。如果没有该脚本，常驻设置可使用已应用且出口一致的 CLI 档案，启动切换器仍需脚本和应用。独立扫描得到的推荐不会自动切换 Verge GUI。
 - 完整检查会执行安装在本机的第三方脚本。它可能使用外部 STUN、IPinfo、DNS、Anthropic 公开端点和直连公网 IP 回显服务（包括明文 HTTP），并更新自己的上次 IP、历史和日志。请先评估披露 IP 和网络元数据的影响。本工具的报告只保留出口短指纹和检查状态。指纹用于比较，不应当作匿名化保证。
-- 14 项依次是代理内核、TUN 网卡、出口 IP、与上次 IP 一致、时区、地区、IPv6、DNS、WebRTC、保镖、规则置顶、客户端语言、ASN 属性、生态可达性。出现缺行、重复行、未知结果、失败、警告、超时、命令非零退出或出口不符，默认都不会打开。只有手动传入 `--allow-warnings` 才允许 IP 一致性、ASN 两项为警告。HTTP 401 或 403 只表明端点作出了响应。检查结果沿用本机 Switcher 的判据，不能证明已获访问授权或所有应用均无泄漏。
+- 14 项依次是代理内核、TUN 网卡、出口 IP、与上次 IP 一致、时区、地区、IPv6、DNS、WebRTC、保镖、规则置顶、客户端语言、ASN 属性、生态可达性。严格模式下，若脚本正常退出且仅 ASN 显示“未获取”，等两秒后完整复查一次（包括 STUN、直连 IP 回显和记录更新），以最新 14 项结果为准。若仍有缺行、重复行、未知结果、失败、警告、超时、命令非零退出或出口不符，默认都不会打开。运营商未被识别、出口变化或其他未通过的检查均不会触发自动重试。只有手动传入 `--allow-warnings` 才允许 IP 一致性、ASN 两项为警告。HTTP 401 或 403 只表明端点作出了响应。检查结果沿用本机 Switcher 的判据，不能证明已获访问授权或所有应用均无泄漏。
 - 对比 CLI 的 [14 项证据](checks.md)。CLI 在临时内核中测量，每次 `launch` 仅启动命令行子进程。桌面流程针对当前网络和桌面应用，不会自动启动 Clash 或替你切换账号。
 
 ## 命令行和故障恢复

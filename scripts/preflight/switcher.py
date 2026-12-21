@@ -146,7 +146,13 @@ def parse_report(output, profile, allow_warnings=False):
         permitted = status == "PASS" or (
             status == "WARN" and allow_warnings and key in ADVISORY
         )
-        checks.append({"name": key, "status": status, "accepted": permitted})
+        check = {"name": key, "status": status, "accepted": permitted}
+        if key == "ASN属性" and status == "WARN":
+            if detail == "未获取":
+                check["reason"] = "asn_unavailable"
+            elif detail.startswith("疑似机房"):
+                check["reason"] = "provider_unrecognized"
+        checks.append(check)
     return {
         "ready": all(c["accepted"] for c in checks),
         "checks": checks,
@@ -156,6 +162,20 @@ def parse_report(output, profile, allow_warnings=False):
 
 
 def audit(script, profile, allow_warnings):
+    report = _check_once(script, profile, allow_warnings)
+    # A temporary lookup failure is not an assessment of the network operator.
+    # Never retry a failed check, a changed route or an actual provider warning.
+    if report["blocked_by"] == ["ASN属性"] and all(
+        row.get("reason") == "asn_unavailable" or row["status"] == "PASS"
+        for row in report["checks"]
+    ):
+        time.sleep(2)
+        report = _check_once(script, profile, allow_warnings)
+        report["recheck"] = "asn_unavailable"
+    return report
+
+
+def _check_once(script, profile, allow_warnings):
     # Strip proxy overrides inherited from a terminal. The GUI uses the live Mac route.
     env = {
         k: v

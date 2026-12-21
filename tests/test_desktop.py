@@ -113,6 +113,52 @@ class Switcher(Temp):
             self.script.write_text(self.script.read_text() + "exit 2\n")
             self.assertFalse(switcher.audit(self.script, PROFILE, False)["ready"])
 
+    def test_asn_unavailable_rechecks_once_with_fresh_evidence(self):
+        missing = REPORT.replace("ASN属性=ok", "ASN属性=warn:未获取")
+
+        def output(data):
+            return subprocess.CompletedProcess([], 0, data.encode(), b"")
+
+        run = self.mock(
+            switcher.subprocess, "run", side_effect=[output(missing), output(REPORT)]
+        )
+        self.mock(switcher.time, "sleep")
+        report = switcher.audit(self.script, PROFILE, False)
+        self.assertTrue(report["ready"])
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(report["recheck"], "asn_unavailable")
+        for second, blocked in (
+            (missing, "ASN属性"),
+            (REPORT.replace("8.8.8.8", "1.1.1.1"), "出口IP"),
+            (REPORT.replace("DNS=ok", "DNS=fail"), "DNS"),
+        ):
+            run.side_effect = [output(missing), output(second)]
+            report = switcher.audit(self.script, PROFILE, False)
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["blocked_by"], [blocked])
+
+    def test_only_isolated_missing_asn_is_retryable(self):
+        missing = REPORT.replace("ASN属性=ok", "ASN属性=warn:未获取")
+        self.mock(switcher.time, "sleep")
+        run = self.mock(switcher.subprocess, "run")
+        for text, code in (
+            (missing, 1),
+            (missing.replace("时区=ok", "时区=fail"), 0),
+            (missing.replace("IP一致=ok", "IP一致=warn"), 0),
+            (missing.replace("未获取", "疑似机房(private info)"), 0),
+            (missing.replace("未获取", "HTTP 429"), 0),
+        ):
+            run.reset_mock()
+            run.return_value = subprocess.CompletedProcess([], code, text.encode(), b"")
+            report = switcher.audit(self.script, PROFILE, False)
+            self.assertFalse(report["ready"])
+            self.assertEqual(run.call_count, 1)
+            self.assertNotIn("private info", json.dumps(report))
+        self.assertEqual(
+            switcher.parse_report(missing, PROFILE)["checks"][12]["reason"],
+            "asn_unavailable",
+        )
+
     def test_picker_to_desktop_handoff(self):
         clock = self.mock(switcher.time, "monotonic", side_effect=range(30))
         self.mock(switcher.time, "sleep")

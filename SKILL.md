@@ -37,7 +37,8 @@ installed Switcher targets. Verify the user's service eligibility separately.
    is active), or `desktop session` to require temporary mode. Do not rescan.
 3. Show the preview and get consent for the actual impact. Launch checks execute
    the trusted local Switcher script, including third-party requests, STUN, direct
-   IP echo and Switcher history updates. Use the same command with `--yes` only
+   IP echo and Switcher history updates. In strict mode, a single missing ASN
+   lookup with all other rows passing can trigger one full recheck. Use the same command with `--yes` only
    for the authorized action. Default to strict checks. Never relax a failed
    check, edit the account data, or open the app after a blocked launch.
 4. Keep the process alive through both apps exiting in temporary mode. For

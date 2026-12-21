@@ -78,9 +78,15 @@ def terminal(result):
     if "audit" in result:
         report = result["audit"]
         print("\nClaude Switcher · 启动检查")
+        if report.get("recheck") == "asn_unavailable":
+            print("首次未获取到 ASN，已重新检查全部 14 项。以下为复查结果。")
         for check in report["checks"]:
             marker = "✓" if check["accepted"] else "✗"
-            print(f" {marker}  {check['name']}   {check['status']}")
+            reason = {
+                "asn_unavailable": "（未取得运营商信息，请检查 IPinfo 连接）",
+                "provider_unrecognized": "（Switcher 未识别该运营商）",
+            }.get(check.get("reason"), "")
+            print(f" {marker}  {check['name']}   {check['status']}{reason}")
         if not report["ready"]:
             print("已阻止启动，请检查 " + "、".join(report["blocked_by"]))
         else:
@@ -150,7 +156,7 @@ def approve(args, emit, plan):
             )
         if plan.get("open"):
             print(
-                "将执行 Switcher 的联网检查，含 STUN 和直连 IP 检查。仅在通过后打开。",
+                "将执行 Switcher 的联网检查，含 STUN 和直连 IP 检查。仅 ASN 缺失时最多复查一次。通过后打开。",
                 file=sys.stderr,
             )
             if plan["mode"] == "session":

@@ -41,7 +41,7 @@ flowchart LR
 Clone the repo and symlink it into your agent's global skills directory:
 
 ```bash
-git clone https://github.com/<your-username>/autoset-a-clean-envir-for-claude.git
+git clone https://github.com/XuyangZz/autoset-a-clean-envir-for-claude.git
 ```
 
 | Agent CLI | Global Skill Path / 全局安装命令 |

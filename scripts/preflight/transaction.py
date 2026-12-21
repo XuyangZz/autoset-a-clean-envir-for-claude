@@ -38,6 +38,9 @@ def prepare(
         "ipv6_off": ipv6_off,
         "asn": geo.get("asn"),
     }
+    if geo.get("source"):
+        profile["timezone_source"] = geo["source"]
+        profile["geo_retry_after"] = geo["geo_retry_after"]
     changes = macos.system_changes(
         target, region, system_timezone, system_region, ipv6_off
     )

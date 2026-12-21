@@ -171,7 +171,9 @@ def check(
     except NETWORK_ERRORS as exc:
         row("FAIL", classify(exc), True)
     delta = getattr(k, "clock_delta", None)
-    if observed:
+    if observed and time.time() < profile.get("geo_retry_after", 0):
+        geo_error = "rate_limited"
+    elif observed:
         try:
             geo = measure.geography(k, observed)
         except NETWORK_ERRORS as exc:

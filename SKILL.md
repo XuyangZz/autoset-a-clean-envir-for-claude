@@ -108,7 +108,9 @@ installed Switcher targets. Verify the user's service eligibility separately.
    system-wide preferences see [recovery](references/recovery.md). Present the
    previous and proposed settings, missing evidence, impact, rollback and plan
    ID. Never change the actual clock to match an IP. Do not guess a timezone
-   when signals conflict. Ask for an IANA name when required.
+   when signals conflict. If IPinfo returns HTTP 429, a process-only plan can
+   use a unique local IANA zone.tab entry. Disclose the source and missing ASN
+   before approval. Do not retry the limited service during the cooldown. Ask for an IANA name when required.
 5. Immediately before mutation obtain approval for the specific preview.
    Use `apply PLAN_ID --yes` and add `--allow-system` only for separately approved
    system changes. Do not solicit passwords or expand permissions after a

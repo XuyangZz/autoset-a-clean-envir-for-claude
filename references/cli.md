@@ -52,6 +52,8 @@ uv run --script scripts/claude_local.py rank --summary
 uv run --script scripts/claude_local.py plan
 ```
 
+若 IPinfo 限流，只有进程级计划可使用出口国家在本机 IANA 时区表中的唯一时区。多时区国家需要明确指定时区。预览会标注来源，15 分钟内复检跳过该查询，ASN 显示未知。
+
 检查计划中的节点、时区、地区和系统影响。从刚生成的预览复制一次性计划 ID，15 分钟内执行。新预览会替代旧预览。
 
 ```bash

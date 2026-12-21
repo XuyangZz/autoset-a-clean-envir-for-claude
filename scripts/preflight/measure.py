@@ -13,6 +13,7 @@ import statistics
 import time
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .kernel import Kernel
@@ -94,6 +95,55 @@ def geography(k, observed):
         "country": cc,
         "asn": asn.group() if asn else None,
     }
+
+
+def single_zone(cc, table=Path("/usr/share/zoneinfo/zone.tab")):
+    """Use the local IANA country table only if it has exactly one zone."""
+    if not country(cc):
+        return None
+    try:
+        lines = table.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return None
+    matches = [line.split("\t") for line in lines if line.startswith(cc + "\t")]
+    if len(matches) == 1 and len(matches[0]) >= 3 and valid_zone(matches[0][2]):
+        return matches[0][2]
+    return None
+
+
+def plan_geo(kernel, observed, tz, system):
+    try:
+        return geography(kernel, observed)
+    except Limited:
+        zone = tz or single_zone(observed.get("country"))
+        if system or not zone:
+            raise Problem(
+                "IPinfo HTTP 429; wait before system changes, or specify --tz for a process-only plan"
+            ) from None
+        return {
+            "timezone": zone,
+            "country": observed.get("country"),
+            "source": ("explicit --tz" if tz else "zone.tab") + " (IPinfo HTTP 429)",
+            "geo_retry_after": int(time.time()) + 900,
+        }
+    except Problem as exc:
+        if (
+            str(exc)
+            in (
+                "conflicting country estimates",
+                "geolocation and egress probes observed different IPs",
+            )
+            or not tz
+            or system
+        ):
+            raise
+        return {}
+    except NETWORK_ERRORS as exc:
+        if not tz or system:
+            raise Problem(
+                f"geolocation failed ({classify(exc)}); review --tz or rescan"
+            ) from None
+        return {}
 
 
 def classify(exc):

@@ -349,14 +349,12 @@ def run(args):
                 result = measure.exit_probe(k)
                 if result["exit"] != pick["exit"]:
                     raise Problem("exit changed since measurement; rescan")
-                try:
-                    geo = measure.geography(k, result)
-                except measure.NETWORK_ERRORS:
-                    if not args.tz or args.system_region:
-                        raise Problem(
-                            "no consistent geo evidence; review --tz or rescan"
-                        ) from None
-                    geo = {}
+                geo = measure.plan_geo(
+                    k,
+                    result,
+                    args.tz,
+                    bool(args.system_region or args.system_timezone or args.ipv6_off),
+                )
                 emit(
                     transaction.prepare(
                         store,

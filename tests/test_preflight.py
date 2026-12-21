@@ -621,3 +621,35 @@ class EdgeCases(Private):
             )
         child.terminate.assert_called_once()
         self.assertFalse(session.inspect_guard(self.store)["running"])
+
+
+class RateLimitedPreview(unittest.TestCase):
+    def test_single_zone_fallback(self):
+        with tempfile.TemporaryDirectory() as root:
+            table = Path(root) / "zone.tab"
+            table.write_text(
+                "# example\nPH\tx\tAsia/Manila\nUS\tx\tAmerica/Chicago\nUS\tx\tAmerica/New_York\n"
+            )
+            self.assertEqual(measure.single_zone("PH", table), "Asia/Manila")
+            for country in ("US", None, "XX"):
+                self.assertIsNone(measure.single_zone(country, table))
+            table.unlink()
+            self.assertIsNone(measure.single_zone("PH", table))
+
+    def test_rate_limit_scope(self):
+        with (
+            patch.object(
+                measure, "geography", side_effect=measure.Limited("rate limit")
+            ),
+            patch.object(measure, "single_zone", return_value="Asia/Manila"),
+        ):
+            data = measure.plan_geo(None, {"country": "PH"}, None, False)
+            self.assertEqual(data["timezone"], "Asia/Manila")
+            self.assertEqual(data["source"], "zone.tab (IPinfo HTTP 429)")
+            with self.assertRaisesRegex(Problem, "429"):
+                measure.plan_geo(None, {"country": "PH"}, None, True)
+        with patch.object(
+            measure, "geography", side_effect=Problem("conflicting country estimates")
+        ):
+            with self.assertRaisesRegex(Problem, "conflicting"):
+                measure.plan_geo(None, {"country": "PH"}, None, False)

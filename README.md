@@ -1,30 +1,28 @@
 # Claude Local Preflight
 
-**在 macOS 上比较 Clash Verge 线路，配置全局或临时环境，检查通过后打开 Claude Switcher。** 可以独立使用，也可以安装为 Agent Skill。
+**一个给 Mac 用户用的 Claude 启动前检查工具。** 它能帮你从 Clash Verge Rev 的订阅里挑出更稳定的代理节点，也能在打开 Claude 桌面版前配置和检查这台 Mac，用完再恢复原设置。
 
-[English](references/english.md) · [两种桌面模式](references/desktop.md) · [14 项证据](references/checks.md) · [恢复说明](references/recovery.md) · [Agent 指令](SKILL.md)
+比如，你的订阅里有几十个节点，测速最快的那个却经常掉线，或者每次连接时网站看到的 IP 都不一样。这个工具会逐个测试可用节点，记录连接成功率、延迟和出口 IP 的变化，给出主用和备用建议。多测几天，就能看出哪条线路更稳定。
 
-已有订阅和 Clash Verge Rev 即可开始。工具从本机下载缓存读取节点，为每个候选启动临时 Mihomo，用真实 HTTPS 请求确认链路和观测出口。它优先使用稳定的线路，并记录为什么没选其他节点。用户正在使用的 Verge 选择组、登录信息、SSH 和 Shell 配置保持不变。
+[English](references/english.md) · [命令行手册](references/cli.md) · [桌面版指南](references/desktop.md) · [MIT 许可证](LICENSE)
 
-> 请遵守 [Anthropic 支持地区政策](https://www.anthropic.com/legal/supported-regions)。出口位置不能证明实际所在地、账号资格或账号安全。
+## 我该从哪里开始？
 
-## 选一种使用方式
-
-桌面流程需要已运行的 Clash Verge Rev、配置好的 [Claude Switcher](https://github.com/YOURSJEYO/claude-switcher)、Claude Desktop 和 uv 或下文的 Python 环境。先在 Clash 选好线路并开启 TUN，用 ⌘Q 退出 Claude 和切换器。在 Finder 双击仓库中的文件，核对变更后按回车。需要管理员权限时由 macOS 请求授权。
-
-| 使用习惯 | 第一次 | 以后每次 |
+| 你的需求 | 从这里开始 | 会改 Mac 的设置吗？ |
 |---|---|---|
-| 平时保留本地时间 | 双击 `Claude.command` | 仍用同一入口。等切换器和 Claude 都退出后自动恢复，期间保留终端窗口 |
-| Mac 持续使用固定环境 | 双击 `Enable-Global.command` 保存原值、设置系统并安装登录任务 | 双击 `Claude.command` 复查后启动。要撤销时双击 `Restore.command` |
-| 只用 Claude Code CLI | 按下文扫描、推荐和应用 | 使用 `launch --watch`。默认只影响所启动的进程 |
+| 我想知道订阅里哪些节点更稳定 | [测试代理节点](#测试代理节点) | 不会 |
+| 我在终端里输入 `claude` 写代码 | [用推荐线路启动 Claude Code](#用推荐线路启动-claude-code) | 默认只影响这次启动的进程 |
+| 我用 Claude 桌面版，希望打开前自动配置，用完恢复 | [用 Claude Switcher 启动桌面版](#用-claude-switcher-启动桌面版) | 会。可以选临时或常驻 |
 
-**两种桌面模式都会真实调整系统时区、当前用户地区、Wi-Fi 的 IPv6 和 Claude Desktop 的语言。** 不改系统时钟。日常入口先配置，再检查 14 项和核对真实出口，全部通过才打开切换器。直接点原应用图标会绕过此入口。检查涉及第三方网络请求、STUN 及直连 IP 回显。其余检查项依赖已有的 Clash 和 Switcher 配置。
+这三种用法可以分开使用。**只想试试的话，先做下面的本地盘点。** 不需要登录 Claude，也不会向任何节点发起测速请求。
 
-双击 `Status.command` 查看模式和冲突。若之前的 Switcher 已安装时区守护任务，请先阅读[本地时区设置与撤销](references/desktop.md)。常驻时终止代理不会自动恢复系统设置。任务只在登录后运行，发现偏差时先验证代理和原出口。系统权限失效时需要重新授权。
+## 第一次使用
 
-## 先看有哪些线路
+你需要一台 Mac，在 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 里导入自己的代理订阅，确认平时能正常连接。项目直接读取 Clash 已下载到本机的节点，无需把订阅链接或密码发给任何人。
 
-需要 macOS、Clash Verge Rev 自带的 `verge-mihomo` 或可信的本地 Mihomo、Python 3.11+ 和 PyYAML。使用 uv 时可自动准备 Python 依赖。单独进行扫描和推荐无需安装 Claude。
+下面的命令需要 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)（用于准备 Python 运行环境）。如果已经装了 Python 3.11 或更新版本，也可以按[不用 uv 的安装说明](references/cli.md#先看有哪些线路)操作。
+
+打开 Mac 的「终端」，依次运行这三行。第一行下载项目，第二行进入项目文件夹，第三行查看工具能找到多少节点。首次运行时 uv 可能联网下载依赖。
 
 ```bash
 git clone https://github.com/XuyangZz/autoset-a-clean-envir-for-claude.git
@@ -32,91 +30,61 @@ cd autoset-a-clean-envir-for-claude
 uv run --script scripts/claude_local.py discover --summary
 ```
 
-不用 uv 时运行以下命令。若已安装 PyYAML，使用 `python3 -B scripts/claude_local.py discover` 就能离线盘点。
+先看结果里的 `testable_count`，它表示可以测试的节点数。如果是 0，先在 Clash Verge Rev 里更新订阅，再运行最后一行。后续命令都在这个文件夹里执行。
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/claude_local.py discover
-```
-
-目录默认为 `~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev`。默认盘点包含当前和未激活订阅。对于自定义目录，使用 `--root`。也可以在子命令前多次传入 `--profile "/path/to/export.yaml"`，仅测试指定文件。若使用导出文件，后续所有命令都要传入相同文件。可用 `--core` 指定可信内核路径。只对信任的订阅使用本工具。
-
-## 安装为 Skill
-
-在仓库根目录选择对应的一组命令。如果目标目录已存在，请先检查，不要覆盖。
-
-```bash
-# Claude Code
-mkdir -p "$HOME/.claude/skills"
-ln -s "$PWD" "$HOME/.claude/skills/claude-local-preflight"
-
-# Codex
-mkdir -p "$HOME/.agents/skills"
-ln -s "$PWD" "$HOME/.agents/skills/claude-local-preflight"
-```
-
-可以这样告诉 Agent
-
-> 我用 Claude Switcher，平时需要本地时间。先只读查看桌面状态，说明冲突和临时模式的联网范围，经我确认后再预览。
-
-> 帮我盘点 Clash Verge 的订阅，用全部可测节点做一次网络质量测试。解释主备线路的依据，预览只影响 Claude Code 的配置，等我确认再应用。不要改系统设置。
-
-## 从扫描到启动 Claude Code CLI
-
-在仓库根目录运行。先核对盘点报告中的节点数和请求预算，扫描可能耗时数分钟。首次推荐为暂定。所有子命令均提供 `--help`。
+## 测试代理节点
 
 ```bash
 uv run --script scripts/claude_local.py scan --summary
-uv run --script scripts/claude_local.py rank --summary
+```
+
+这一步会消耗少量订阅流量。工具为每个候选节点启动独立的临时代理，通过它向 Cloudflare 发送 HTTPS 请求。测试期间不会切换你在 Clash 里正在用的节点，也不会把 Claude 登录信息发给各个节点。
+
+- **看推荐**　`primary` 是建议优先使用的节点编号，`backup` 是备用编号。第一次结果只代表本次观测。想看长期表现，可以在不同日期重复扫描。
+- **看覆盖范围**　如果 `complete` 是 `false`，说明有节点或订阅来源没能完整测试。运行 `scan` 时去掉 `--summary` 可查看详情。
+- **对照节点名称**　运行 `uv run --script scripts/claude_local.py discover --names`，在自己电脑上对照编号和 Clash 里的名称。分享截图前请遮住私人信息。
+
+## 用推荐线路启动 Claude Code
+
+如果你已经安装 Claude Code，可以先预览将使用的线路和时区。
+
+```bash
 uv run --script scripts/claude_local.py plan
 ```
 
-检查计划中的节点、时区、地区和系统影响。从刚生成的预览复制一次性计划 ID，15 分钟内执行。新预览会替代旧预览。
+核对预览后，把下面的 `PLAN_ID` 换成输出中的 `id`，在 15 分钟内运行第一行保存选择。第二行会重新检查线路，通过后启动 Claude Code，并在使用期间监测连接。
 
 ```bash
 uv run --script scripts/claude_local.py apply PLAN_ID --yes
-uv run --script scripts/claude_local.py doctor
 uv run --script scripts/claude_local.py launch --watch
 ```
 
-`launch` 会重新复检，在前台维持独立的 HTTP 代理，退出 Claude 后收回。`--watch` 在会话期间检查线路变化，默认告警。用户明确希望在断线时终止本次托管的子进程，可加 `--stop-on-loss`。单独的 `guard` 是前台独占监测命令，运行中可从另一个终端看 `status`，按 Ctrl+C 结束。不会自动切换到备用出口。监护按间隔轮询，无法保证所有程序的流量都受控。
+下次只需运行第二行。直接在其他终端输入 `claude` 不会自动使用这里选的线路。[查看如何指定节点、读懂评分和撤销配置](references/cli.md)
 
-| 我想做什么 | 命令参数 |
-|---|---|
-| 检查未测原因或所有逐节点结果 | `discover`、`scan`，不加 `--summary` |
-| 仅本人核对节点名或观测 IP | `discover --names`、`doctor --show-ip`。输出不适合分享 |
-| 多轮复测，优先固定出口 | `scan --rounds 2 --deep 5 --hold 5 --fixed`，随后 `rank --fixed` 和 `plan --fixed` |
-| 显示历史观测 | `history --days 30` |
-| 选指定候选和安装过的 locale | `plan --node NODE_ID --locale auto` |
-| 预览全系统时区、地区、指定网络服务 IPv6 关闭 | `plan --system-timezone --system-region --ipv6-off "Wi-Fi"`。确认后 `apply PLAN_ID --yes --allow-system` |
-| 检查已预览线路、严格模式或路由 | `doctor --planned`、`doctor --strict`、`doctor --require-tun` |
-| 单独授权浏览器进行外部 STUN 检查 | `doctor --webrtc` |
-| 仅本次将参数传给 Claude | `launch -- --version` |
-| 预览和执行上一次撤销 | `restore`、`restore --yes`。涉及系统变更时另加 `--allow-system` |
-| 删除本地采样记录及预览 | `clear-history --yes` |
+## 用 Claude Switcher 启动桌面版
 
-### 怎么看结果
+这条路径需要另行安装 Claude Desktop 和 [Claude Switcher](https://github.com/YOURSJEYO/claude-switcher)。Switcher 负责选择账号和启动 Claude，本项目负责在它打开之前配置和检查环境。**桌面版使用 Clash 当前选中的线路。** 如果想用上面推荐的节点，请先在 Clash 里选中它。
 
-- `complete` 只说明已覆盖能枚举的条目并且没有缺失来源。失败、尚未测试和成功分别计数。服务商未下发的线路无法枚举。无法解析的缓存、依赖外部文件或链式代理的节点等会明确跳过。工具不会远程更新订阅、执行订阅脚本、套用 Verge 的全局脚本或切换活动配置。需要自定义转换时，请从客户端导出已解析的配置。
-- 默认每个候选一次小请求，前三条再测试一次持有 TLS 后的请求。最低启动间隔 1 秒，遇到出口探测限流就停止。长期表现以近 7 天或 30 天的观测为准。连接成功率、主出口占比、持有连接完成率、延迟分别占 40%、30%、20%、10%。缺持有样本时按其余项目重新归一，标为暂定。历史推荐要求至少 20 条成功观测、5 个 UTC 日期、跨度 6 天且至少 3 个持有样本。样本少时显示中位数，足够时显示 P95。过期、最近失败、稳定性不达标的节点会被排除。
-- 退出码 `0` 表示当前操作完成，`1` 表示复检阻断，`2` 表示参数有误，`3` 表示数据不足、操作错误或覆盖不完整。即使退出 3 也请先查看报告。启动 Claude 后会传递子进程退出码。首次配置没有上次成功出口，比较项会显示 N/A。
-- 检查结果仅适用于测试目的地和指定时间。不同目的地可能被供应商分配不同出口。HTTP 401、403 不等于登录成功。具体证据、联网范围和可选项见 [checks.md](references/checks.md)。
+1. 打开 Clash Verge Rev，选好线路并启用 TUN（虚拟网卡）。用 `⌘Q` 退出 Claude 和切换器。
+2. 在项目目录的终端运行 `open .`，进入 Finder。双击 `Status.command` 查看当前模式和可能的时区冲突。
+3. 双击 **`Claude.command`**，核对将要更改的设置，按回车确认。macOS 可能要求管理员授权。
+4. 工具会检查代理、出口 IP、时区、DNS 等 14 项。默认全部通过后才打开切换器。选择账号后正常使用 Claude，期间保留终端窗口。
+5. 用 `⌘Q` 退出 Claude 和切换器。两个应用都退出后，工具会等待约 12 秒，再恢复启动前的设置。
 
-### 数据、系统权限和恢复
+**临时模式也会影响其他应用。** 工具会按需更改系统时区、当前用户的地区格式、Wi-Fi 的 IPv6 设置和 Claude 的显示语言。它保留系统时钟和网络校时。目标时区和地区取自 Switcher 的配置，请在确认前核对。
 
-全量扫描请求 Cloudflare 的 HTTPS 出口检测，不带 Claude 身份凭据。单条候选的地理和网络信息查自 IPinfo，复检会访问 Anthropic 的公开端点。默认报告使用出口指纹，原始订阅和账户密钥不写入报告。独立内核启动时在私有目录短暂写入一份单节点配置，加载后删除。不要分享原始日志、订阅或包含 IP 的输出。
+想一直保留这套设置，可以先双击 `Enable-Global.command` 启用常驻模式。登录后每 5 分钟复查一次，日常仍从 `Claude.command` 启动。双击 `Restore.command` 可以关闭常驻模式，也能恢复意外中断的临时会话。
 
-默认以普通用户运行，**不要用 sudo 启动整个 Skill**。CLI 的可选系统变更使用现有非交互式管理员权限，缺少权限时停止。桌面入口在前台使用 macOS 授权对话框。系统时钟不调整。恢复依据保存在 `~/Library/Application Support/ClaudeLocalPreflight`。未经恢复不要先删除该目录。CLI 变更使用 [CLI 恢复手册](references/recovery.md)。桌面模式先使用 [Restore.command](references/desktop.md) 撤销。
+如果时区恢复后又被改回去，请检查 Switcher 自带的时区守护任务。[查看时区冲突、14 项检查和恢复方法](references/desktop.md)
 
-## 开发和测试
+## 想让 AI 助手代你操作？
 
-```bash
-.venv/bin/python -m unittest discover -s tests -v
-```
+也可以把项目[安装为 Claude Code 或 Codex 的 Skill](references/cli.md#安装为-skill)。安装后可以这样提问
 
-集成测试在回环地址创建两条合成 HTTP 代理、临时 TLS 证书和专用 Mihomo。桌面测试用临时模拟脚本验证启动和恢复，用隔离解释器加载登录任务，真实提权、服务注册和图形应用调用均使用替身。测试不会使用真实订阅、Claude 账号或生产服务。缺少内核和 OpenSSL 时跳过本机集成测试。可用 `TEST_MIHOMO` 指定可信内核。[GitHub Actions 模板](references/github-actions.yml) 可在 Linux 上校验并运行固定版本的真实内核，并在 macOS 和 Linux 上执行离线测试。当前模板未启用。仓库维护者可用具备 workflow 权限的账号将模板复制到 .github/workflows/test.yml。
+> 帮我看看 Clash Verge 里有多少节点，测一下哪些线路比较稳定。告诉我推荐哪两个、为什么，先不要修改系统设置。
 
-旧版 SSH 同步工具可在 [历史提交](https://github.com/XuyangZz/autoset-a-clean-envir-for-claude/tree/dfab4a7de9761690eaf7785ba69ec685e1b2ea59) 查阅。新版不读取或迁移旧版配置。
+## 联网与隐私
 
-[MIT License](LICENSE)
+线路定位和检查可能访问 IPinfo 和 Anthropic 的公开端点。桌面版还会调用本机 Switcher 的检查脚本，涉及外部 STUN 服务、直连公网 IP 查询和本地历史记录。详见[命令行检查说明](references/checks.md)与[桌面版联网说明](references/desktop.md)。
+
+检查通过表示当次网络和设置符合检查条件，无法保证账号安全或服务可用性。使用前请确认自己符合 [Anthropic 支持地区要求](https://www.anthropic.com/legal/supported-regions)。

@@ -197,6 +197,9 @@ esac
             self.assertTrue(run("launch", "--", "--version")["ready"])
             self.assertTrue((self.root / "launched").exists())
             run("guard", "--once")
+            watched = run("launch", "--watch", "--", "--version")
+            self.assertEqual(watched["checks"][9]["status"], "PASS")
+            self.assertFalse(run("status")["guard"]["running"])
             target = self.servers[[n.id for n in self.nodes].index(main)]
             target.ip = "198.51.100.33"
             self.assertIn(4, run("doctor", expected=1)["blocked_by"])

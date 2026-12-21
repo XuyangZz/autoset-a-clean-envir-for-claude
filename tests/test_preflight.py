@@ -554,3 +554,70 @@ class EdgeCases(Private):
             self.thread.join()
             self.assertEqual(browser.check(measure.tag("192.0.2.46"), 2)[0], "FAIL")
             self.thread.join()
+
+    def test_authorized_system_commands_are_targeted_and_checked(self):
+        results = {"region": "en_US", "timezone": "UTC", "ipv6:Wi-Fi": "Off"}
+        with (
+            patch.object(macos.platform, "system", return_value="Darwin"),
+            patch.object(macos, "get_setting", side_effect=results.get),
+            patch.object(macos.subprocess, "run") as execute,
+        ):
+            execute.return_value.returncode = 0
+            for key, value in results.items():
+                macos.write_setting(key, value)
+            calls = [c.args[0] for c in execute.call_args_list]
+            self.assertEqual(
+                calls[0],
+                [macos.DEFAULTS, "write", "-g", "AppleLocale", "-string", "en_US"],
+            )
+            self.assertEqual(
+                calls[1], ["/usr/bin/sudo", "-n", macos.SETUP, "-settimezone", "UTC"]
+            )
+            self.assertEqual(
+                calls[2], ["/usr/bin/sudo", "-n", macos.NETWORK, "-setv6off", "Wi-Fi"]
+            )
+            with self.assertRaises(Problem):
+                macos.write_setting("timezone", "America/New_York")
+            execute.return_value.returncode = 1
+            with self.assertRaises(Problem):
+                macos.write_setting("region", "en_US")
+
+    def test_rejects_unsupported_system_changes(self):
+        with (
+            patch.object(macos.platform, "system", return_value="Darwin"),
+            patch.object(macos.subprocess, "run") as execute,
+        ):
+            for key, val in [
+                ("timezone", "../unknown"),
+                ("ipv6:Wi-Fi", "Manual"),
+                ("other", "invalid"),
+            ]:
+                with self.assertRaises(Problem):
+                    macos.write_setting(key, val)
+            execute.assert_not_called()
+
+    def test_auto_locale_uses_installed_country_variant(self):
+        with patch.object(macos, "read", return_value="C\nen_GB.UTF-8\nfr_FR.UTF-8\n"):
+            self.assertEqual(macos.locale_choice("auto", "FR"), "fr_FR.UTF-8")
+            with self.assertRaises(Problem):
+                macos.locale_choice("auto", "AU")
+            with self.assertRaises(Problem):
+                macos.locale_choice("missing", "US")
+
+    def test_user_opt_in_terminates_only_managed_child_on_loss(self):
+        child = Mock()
+        child.poll.return_value = None
+        k = Mock()
+        k.pinned.return_value = False
+        with (
+            patch.object(measure, "exit_probe", side_effect=TimeoutError()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(
+                session.supervise(
+                    k, self.store, self.profile, 30, child=child, stop_on_loss=True
+                ),
+                1,
+            )
+        child.terminate.assert_called_once()
+        self.assertFalse(session.inspect_guard(self.store)["running"])

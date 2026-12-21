@@ -99,7 +99,7 @@ uv run --script scripts/claude_local.py launch --watch
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-集成测试在回环地址创建两条合成 HTTP 代理、临时 TLS 证书和专用 Mihomo。测试不会使用真实订阅、Claude 账号或生产服务。缺少内核和 OpenSSL 时跳过本机集成测试。可用 `TEST_MIHOMO` 指定可信内核。CI 在 Linux 上校验并运行固定版本的真实内核，并在 macOS 和 Linux 上执行离线测试。
+集成测试在回环地址创建两条合成 HTTP 代理、临时 TLS 证书和专用 Mihomo。测试不会使用真实订阅、Claude 账号或生产服务。缺少内核和 OpenSSL 时跳过本机集成测试。可用 `TEST_MIHOMO` 指定可信内核。[GitHub Actions 模板](references/github-actions.yml) 可在 Linux 上校验并运行固定版本的真实内核，并在 macOS 和 Linux 上执行离线测试。当前模板未启用。仓库维护者可用具备 workflow 权限的账号将模板复制到 .github/workflows/test.yml。
 
 旧版 SSH 同步工具可在 [历史提交](https://github.com/XuyangZz/autoset-a-clean-envir-for-claude/tree/dfab4a7de9761690eaf7785ba69ec685e1b2ea59) 查阅。新版不读取或迁移旧版配置。
 

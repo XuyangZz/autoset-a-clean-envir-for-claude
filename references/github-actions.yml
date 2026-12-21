@@ -1,0 +1,43 @@
+name: Local preflight tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_preflight.py -v
+      - name: Fetch verified Mihomo test dependency
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 -o mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.33/mihomo-linux-amd64-compatible-v1.19.33.gz
+          echo '386508bfb1c72c43b6a0eda73708ecdce82546581b0ebcb16366c53757c622b6  mihomo.gz' | sha256sum -c -
+          gzip -d mihomo.gz
+          chmod 700 mihomo
+          "$RUNNER_TEMP/mihomo" -v
+          command -v openssl
+          echo "TEST_MIHOMO=$RUNNER_TEMP/mihomo" >> "$GITHUB_ENV"
+      - name: Real HTTP CONNECT and loopback TLS
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s tests -p test_loopback.py -v

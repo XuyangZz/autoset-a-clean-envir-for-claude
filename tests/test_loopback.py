@@ -22,7 +22,7 @@ class Proxy(http.server.BaseHTTPRequestHandler):
 
     def do_CONNECT(self):
         self.server.requests.append(self.path)
-        if self.path not in ("probe.test:443", "api.test:443"):
+        if self.path not in ("probe.test:443", "api.test:443", "claude.ai:443"):
             self.send_error(403)
             return
         self.send_response_only(200)
@@ -42,6 +42,8 @@ class Proxy(http.server.BaseHTTPRequestHandler):
                     "org": "AS64501 Test",
                 }
             ).encode()
+            if self.path == "claude.ai:443":
+                body = b"ip=8.8.8.8\nloc=US\n"
             stream.sendall(
                 b"HTTP/1.0 200 OK\r\nContent-Length: "
                 + str(len(body)).encode()
@@ -63,7 +65,7 @@ class Loopback(unittest.TestCase):
         root = self.root = Path(d.name)
         (root / "tls.conf").write_text(
             "[req]\ndistinguished_name=dn\nx509_extensions=ext\n"
-            "[dn]\n[ext]\nsubjectAltName=DNS:probe.test,DNS:api.test\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,digitalSignature,keyEncipherment\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n"
+            "[dn]\n[ext]\nsubjectAltName=DNS:probe.test,DNS:api.test,DNS:claude.ai\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,digitalSignature,keyEncipherment\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n"
         )
         subprocess.run(
             [
@@ -134,6 +136,21 @@ class Loopback(unittest.TestCase):
                 self.assertEqual(server.requests, ["probe.test:443"])
             self.assertIsNotNone(kernel.proc.poll())
             self.assertFalse(Path(kernel.tmp.name).exists())
+
+    def test_verified_live_proxy_trace(self):
+        from unittest.mock import patch
+
+        from scripts.preflight import desktop_runtime as rt
+        from scripts.preflight import measure
+
+        server = self.servers[0]
+        with (
+            patch.object(rt.macos, "read", return_value="123"),
+            patch.dict(os.environ, {"SSL_CERT_FILE": str(self.root / "cert")}),
+        ):
+            route = rt.route(server.server_port)
+        self.assertEqual(server.requests, ["claude.ai:443"])
+        self.assertEqual(route, {"country": "US", "exit": measure.tag("8.8.8.8")})
 
     def test_public_cli_round_trip(self):
         import io

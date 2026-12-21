@@ -1,16 +1,30 @@
 # Claude Local Preflight
 
-**为 macOS 上的 Claude Code CLI 选择稳定的 Clash Verge 线路，预览配置并复检。** 可以独立使用，也可以安装为 Agent Skill。
+**在 macOS 上比较 Clash Verge 线路，配置全局或临时环境，检查通过后打开 Claude Switcher。** 可以独立使用，也可以安装为 Agent Skill。
 
-[English](references/english.md) · [14 项证据](references/checks.md) · [恢复说明](references/recovery.md) · [Agent 指令](SKILL.md)
+[English](references/english.md) · [两种桌面模式](references/desktop.md) · [14 项证据](references/checks.md) · [恢复说明](references/recovery.md) · [Agent 指令](SKILL.md)
 
 已有订阅和 Clash Verge Rev 即可开始。工具从本机下载缓存读取节点，为每个候选启动临时 Mihomo，用真实 HTTPS 请求确认链路和观测出口。它优先使用稳定的线路，并记录为什么没选其他节点。用户正在使用的 Verge 选择组、登录信息、SSH 和 Shell 配置保持不变。
 
-> **预览版** · 仅对本工具启动的 Claude Code 进程设置代理和时区。普通终端里的 `claude` 和 Claude Desktop 不会自动继承。请遵守 [Anthropic 支持地区政策](https://www.anthropic.com/legal/supported-regions)。出口位置不能证明实际所在地、账号资格或账号安全。
+> 请遵守 [Anthropic 支持地区政策](https://www.anthropic.com/legal/supported-regions)。出口位置不能证明实际所在地、账号资格或账号安全。
+
+## 选一种使用方式
+
+桌面流程需要已运行的 Clash Verge Rev、配置好的 [Claude Switcher](https://github.com/YOURSJEYO/claude-switcher)、Claude Desktop 和 uv 或下文的 Python 环境。先在 Clash 选好线路并开启 TUN，用 ⌘Q 退出 Claude 和切换器。在 Finder 双击仓库中的文件，核对变更后按回车。需要管理员权限时由 macOS 请求授权。
+
+| 使用习惯 | 第一次 | 以后每次 |
+|---|---|---|
+| 平时保留本地时间 | 双击 `Claude.command` | 仍用同一入口。等切换器和 Claude 都退出后自动恢复，期间保留终端窗口 |
+| Mac 持续使用固定环境 | 双击 `Enable-Global.command` 保存原值、设置系统并安装登录任务 | 双击 `Claude.command` 复查后启动。要撤销时双击 `Restore.command` |
+| 只用 Claude Code CLI | 按下文扫描、推荐和应用 | 使用 `launch --watch`。默认只影响所启动的进程 |
+
+**两种桌面模式都会真实调整系统时区、当前用户地区、Wi-Fi 的 IPv6 和 Claude Desktop 的语言。** 不改系统时钟。日常入口先配置，再检查 14 项和核对真实出口，全部通过才打开切换器。直接点原应用图标会绕过此入口。检查涉及第三方网络请求、STUN 及直连 IP 回显。其余检查项依赖已有的 Clash 和 Switcher 配置。
+
+双击 `Status.command` 查看模式和冲突。若之前的 Switcher 已安装时区守护任务，请先阅读[本地时区设置与撤销](references/desktop.md)。常驻时终止代理不会自动恢复系统设置。任务只在登录后运行，发现偏差时先验证代理和原出口。系统权限失效时需要重新授权。
 
 ## 先看有哪些线路
 
-需要 macOS、Clash Verge Rev 自带的 `verge-mihomo` 或可信的本地 Mihomo、Python 3.11+ 和 PyYAML。使用 uv 时可自动准备 Python 依赖。只需在最终启动时安装好 Claude Code CLI。
+需要 macOS、Clash Verge Rev 自带的 `verge-mihomo` 或可信的本地 Mihomo、Python 3.11+ 和 PyYAML。使用 uv 时可自动准备 Python 依赖。单独进行扫描和推荐无需安装 Claude。
 
 ```bash
 git clone https://github.com/XuyangZz/autoset-a-clean-envir-for-claude.git
@@ -42,11 +56,13 @@ mkdir -p "$HOME/.agents/skills"
 ln -s "$PWD" "$HOME/.agents/skills/claude-local-preflight"
 ```
 
-告诉 Agent 你需要的范围。例如：
+可以这样告诉 Agent
+
+> 我用 Claude Switcher，平时需要本地时间。先只读查看桌面状态，说明冲突和临时模式的联网范围，经我确认后再预览。
 
 > 帮我盘点 Clash Verge 的订阅，用全部可测节点做一次网络质量测试。解释主备线路的依据，预览只影响 Claude Code 的配置，等我确认再应用。不要改系统设置。
 
-## 从扫描到启动
+## 从扫描到启动 Claude Code CLI
 
 在仓库根目录运行。先核对盘点报告中的节点数和请求预算，扫描可能耗时数分钟。首次推荐为暂定。所有子命令均提供 `--help`。
 
@@ -91,7 +107,7 @@ uv run --script scripts/claude_local.py launch --watch
 
 全量扫描请求 Cloudflare 的 HTTPS 出口检测，不带 Claude 身份凭据。单条候选的地理和网络信息查自 IPinfo，复检会访问 Anthropic 的公开端点。默认报告使用出口指纹，原始订阅和账户密钥不写入报告。独立内核启动时在私有目录短暂写入一份单节点配置，加载后删除。不要分享原始日志、订阅或包含 IP 的输出。
 
-默认以普通用户运行，**不要用 sudo 启动整个 Skill**。系统范围变更独立授权，使用现有非交互式管理员权限，缺少权限时停止。系统时钟不调整。恢复依据保存在 `~/Library/Application Support/ClaudeLocalPreflight`。未经恢复不要先删除该目录。用户名下其他设置发生变化时，工具会停止覆盖。参见[恢复手册](references/recovery.md)。
+默认以普通用户运行，**不要用 sudo 启动整个 Skill**。CLI 的可选系统变更使用现有非交互式管理员权限，缺少权限时停止。桌面入口在前台使用 macOS 授权对话框。系统时钟不调整。恢复依据保存在 `~/Library/Application Support/ClaudeLocalPreflight`。未经恢复不要先删除该目录。CLI 变更使用 [CLI 恢复手册](references/recovery.md)。桌面模式先使用 [Restore.command](references/desktop.md) 撤销。
 
 ## 开发和测试
 
@@ -99,7 +115,7 @@ uv run --script scripts/claude_local.py launch --watch
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-集成测试在回环地址创建两条合成 HTTP 代理、临时 TLS 证书和专用 Mihomo。测试不会使用真实订阅、Claude 账号或生产服务。缺少内核和 OpenSSL 时跳过本机集成测试。可用 `TEST_MIHOMO` 指定可信内核。[GitHub Actions 模板](references/github-actions.yml) 可在 Linux 上校验并运行固定版本的真实内核，并在 macOS 和 Linux 上执行离线测试。当前模板未启用。仓库维护者可用具备 workflow 权限的账号将模板复制到 .github/workflows/test.yml。
+集成测试在回环地址创建两条合成 HTTP 代理、临时 TLS 证书和专用 Mihomo。桌面测试用临时模拟脚本验证启动和恢复，用隔离解释器加载登录任务，真实提权、服务注册和图形应用调用均使用替身。测试不会使用真实订阅、Claude 账号或生产服务。缺少内核和 OpenSSL 时跳过本机集成测试。可用 `TEST_MIHOMO` 指定可信内核。[GitHub Actions 模板](references/github-actions.yml) 可在 Linux 上校验并运行固定版本的真实内核，并在 macOS 和 Linux 上执行离线测试。当前模板未启用。仓库维护者可用具备 workflow 权限的账号将模板复制到 .github/workflows/test.yml。
 
 旧版 SSH 同步工具可在 [历史提交](https://github.com/XuyangZz/autoset-a-clean-envir-for-claude/tree/dfab4a7de9761690eaf7785ba69ec685e1b2ea59) 查阅。新版不读取或迁移旧版配置。
 

@@ -1,4 +1,8 @@
-# Safe application and recovery
+# Claude Code CLI recovery
+
+For desktop modes, first use `desktop status` and review the separate
+[desktop recovery procedure](desktop.md). Exit desktop mode before undoing
+an older CLI transaction.
 
 Only managed child processes receive the temporary HTTP proxy and TZ. The
 default state is in `~/Library/Application Support/ClaudeLocalPreflight`.
@@ -23,5 +27,5 @@ Choose the same `--state`, `--root`, or `--profile` options throughout.
   the setting, recovery stops. Compare the current value with the before
   and after values before any manual repair. Do not delete the state first.
 - `clear-history --yes` removes samples and the preview only. Remove the
-  Skill symlink after restoring any system changes. No launch agents, login
-  items, permanent background processes or SSH tunnels are installed.
+  Skill symlink after restoring any system changes. The CLI flow installs no launch jobs.
+  The separately authorized desktop global mode installs a user LaunchAgent.

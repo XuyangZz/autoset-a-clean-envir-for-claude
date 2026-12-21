@@ -3,8 +3,9 @@ name: claude-local-preflight
 description: >-
   On macOS, inventory downloaded Clash Verge Rev subscriptions, measure each
   node in isolated Mihomo, rank historical route stability, preview and apply a
-  reversible local Claude Code CLI environment, check 14 items, or restore it.
-  Use for 订阅节点全量测试、Claude Code 本机环境配置、出口稳定性、启动前检查或撤销.
+  reversible Claude Code CLI environment, keep macOS preferences across logins,
+  or configure a temporary session and gate Claude Switcher on 14 checks.
+  Use for 订阅节点全量测试、Claude Code 本机环境配置、出口稳定性、Claude Switcher 启动前检查、全局常驻、临时系统时区或撤销.
   Does not configure remote SSH hosts, switch accounts or purchase subscriptions.
 ---
 
@@ -17,7 +18,38 @@ offline/read-only work use the existing interpreter with `-B` since uv can
 download missing dependencies. Examples below
 show the arguments to that script. Put global options before the command.
 
-## Decide the scope
+## Desktop or CLI
+
+Use [desktop modes and recovery](references/desktop.md) for Claude Switcher,
+Claude Desktop, session-wide time zone changes, or a persistent environment.
+Run `desktop status` offline first. Use the CLI flow below for node selection
+and managed Claude Code sessions. Never assume a temporary scan kernel
+changed the GUI route. Desktop mode uses the current Verge port and the
+installed Switcher targets. Verify the user's service eligibility separately.
+
+1. Explain system time zone, current user region, Wi-Fi IPv6, Desktop language
+   and any conflicting automatic settings. Desktop preview probes public HTTPS
+   trace endpoints through the active proxy. Ask the user to quit both apps
+   first if running. Do not force quit them.
+2. For persistent settings preview `desktop global`. Explain the login task,
+   periodic checks, retained settings if the proxy stops, and manual reauthorization
+   for privileged drift. For a launch use `desktop open` (temporary unless global
+   is active), or `desktop session` to require temporary mode. Do not rescan.
+3. Show the preview and get consent for the actual impact. Launch checks execute
+   the trusted local Switcher script, including third-party requests, STUN, direct
+   IP echo and Switcher history updates. Use the same command with `--yes` only
+   for the authorized action. Default to strict checks. Never relax a failed
+   check, edit the account data, or open the app after a blocked launch.
+4. Keep the process alive through both apps exiting in temporary mode. For
+   interactive use recommend the Finder entry `Claude.command`. Report blocking
+   rows, recovery outcome and any manual edits preserved. Use `desktop off` for
+   global rollback or `desktop recover` for interrupted sessions. Preview before
+   undo. If the local timezone watchdog conflicts, explain the separate optional
+   `desktop local-time` migration. Never infer the local zone or pause another
+   system service without express permission for that operation. Undo that
+   separate change with `desktop undo-local-time`.
+
+## Decide the CLI scope
 
 - For an inventory or a question, run `discover` and/or `status` only. For a
   recommendation from existing samples, use `rank`. A request to inspect alone
@@ -68,7 +100,8 @@ show the arguments to that script. Put global options before the command.
    for the external STUN request and `--webrtc`. Never claim universal leak
    protection or successful authentication from an HTTP response.
 
-For automation consume stdout JSON. Progress goes to stderr. Exit 0 means the
+For automation consume stdout JSON. Desktop sessions can emit separate check
+and recovery objects. Interactive `--confirm` is human-readable. Progress goes to stderr. Exit 0 means the
 selected operation succeeded, 1 means the audit blocked it, 2 indicates usage
 error, and 3 means incomplete data or operational error. A launched Claude
 process can supply its own exit status. Do not run follow-on writes after error.

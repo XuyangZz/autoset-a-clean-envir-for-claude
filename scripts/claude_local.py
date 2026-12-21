@@ -16,11 +16,11 @@ import time
 from pathlib import Path
 
 if __package__:
-    from .preflight import doctor, macos, measure, session, transaction, verge
+    from .preflight import desktop, doctor, macos, measure, session, transaction, verge
     from .preflight.kernel import Kernel
     from .preflight.state import Problem, Store
 else:
-    from preflight import doctor, macos, measure, session, transaction, verge
+    from preflight import desktop, doctor, macos, measure, session, transaction, verge
     from preflight.kernel import Kernel
     from preflight.state import Problem, Store
 
@@ -158,6 +158,44 @@ def parser():
             action="store_true",
             help="block on warnings and unknown evidence too",
         )
+    desk = command("desktop", "Real macOS settings and Claude Switcher launch gate")
+    desk.add_argument(
+        "action",
+        choices=(
+            "global",
+            "open",
+            "session",
+            "off",
+            "recover",
+            "status",
+            "local-time",
+            "undo-local-time",
+        ),
+        help="global installs or repairs a login agent, open uses the active mode (temporary by default), off restores the original settings",
+    )
+    desk.add_argument("--app", type=Path, help="explicit path to Claude Switcher.app")
+    desk.add_argument(
+        "--tz", help="local-time only: your normal IANA time zone, e.g. Asia/Tokyo"
+    )
+    desk.add_argument(
+        "--pause-tz-watchdog",
+        action="store_true",
+        help="local-time only: separately authorize pausing Switcher's system time zone setter until undo-local-time",
+    )
+    flags = desk.add_mutually_exclusive_group()
+    flags.add_argument(
+        "--yes",
+        action="store_true",
+        help="commit changes and any requested launch (default is preview)",
+    )
+    flags.add_argument(
+        "--confirm", action="store_true", help="confirm the preview interactively"
+    )
+    desk.add_argument(
+        "--allow-warnings",
+        action="store_true",
+        help="also accept Switcher warnings for IP consistency and ASN only",
+    )
     return main
 
 
@@ -188,6 +226,8 @@ def compact(result):
 
 
 def run(args):
+    if args.cmd == "desktop":
+        return desktop.run(args, emit)
     if args.cmd == "discover":
         inv = verge.discover(args.root.expanduser(), args.profile)
         try:
@@ -234,6 +274,10 @@ def run(args):
         )
         return 0
     with store.lock():
+        if args.cmd in ("restore", "apply") and store.get("desktop"):
+            raise Problem(
+                "exit desktop mode with desktop off before changing CLI settings"
+            )
         if args.cmd == "restore":
             emit(transaction.restore(store, args.yes, args.allow_system))
             return 0
